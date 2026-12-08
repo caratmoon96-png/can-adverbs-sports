@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Game On! Can &amp; Sports</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;700;800;900&display=swap">
+<style>
+/* Layout: sports arcade "mission map" — stadium-night navy, orange/cyan/pink accents, chunky Bungee type; one question at a time with XP, streaks and stars */
+:root{
+  --bg:#0f1330; --bg2:#161b44; --panel:#1d2354; --panel2:#262d66; --ink:#f3f4ff; --muted:#aab0e0; --line:#343c7d;
+  --lime:#ff9f1c; --pink:#ff4fa3; --cyan:#3be3ff; --sun:#ffcf3a; --violet:#9b7bff;
+  --ok:#4be08a; --no:#ff6b6b;
+  --display:"Bungee", "Arial Black", system-ui, sans-serif; --body:"Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 80% -10%,#2a2170 0%,transparent 60%),radial-gradient(900px 500px at -10% 20%,#14306a 0%,transparent 55%),var(--bg);background-attachment:fixed;color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;min-height:100vh}
+.inner{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font-family:var(--body);color:inherit}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+
+/* HUD */
+.hud{position:sticky;top:0;z-index:20;background:rgba(15,19,48,.92);backdrop-filter:blur(8px);border-bottom:2px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.hud .inner{display:flex;align-items:center;gap:12px;padding-block:10px;flex-wrap:wrap}
+.lvl{font-family:var(--display);font-size:.95rem;color:var(--sun);white-space:nowrap}
+.xp{flex:1 1 160px;min-width:120px;height:14px;background:var(--bg2);border:2px solid var(--line);border-radius:999px;overflow:hidden}
+.xp i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--lime),var(--cyan));transition:width .4s}
+.xpn{font-weight:900;font-size:.9rem;color:var(--lime);white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:4px;font-weight:900;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.9rem}
+.icon-btn{background:var(--panel);border:2px solid var(--line);border-radius:10px;width:38px;height:34px;cursor:pointer;font-size:1rem}
+
+header.hero .inner{padding-block:28px 10px}
+.kick{font:900 .78rem var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(2rem,7vw,3.6rem);line-height:1;margin:6px 0 8px;text-shadow:0 0 18px rgba(184,243,74,.35)}
+h1 span{color:var(--lime)}
+.lead{color:var(--muted);max-width:62ch;margin:0}
+h2{font-family:var(--display);font-weight:400;font-size:clamp(1.4rem,4.5vw,2rem);line-height:1.1;margin:2px 0 0}
+h3{font-family:var(--display);font-weight:400;font-size:1.1rem;margin:0 0 8px;color:var(--cyan)}
+
+/* MAP */
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px;padding-block:18px 50px}
+.mcard{position:relative;text-align:left;background:linear-gradient(160deg,var(--panel2),var(--panel));border:2px solid var(--line);border-radius:20px;padding:16px 16px 14px;cursor:pointer;display:grid;gap:6px;transition:transform .15s,border-color .15s,box-shadow .15s}
+.mcard:hover{transform:translateY(-3px);border-color:var(--c,var(--lime));box-shadow:0 10px 30px -12px var(--c,var(--lime))}
+.mcard .ic{font-size:2rem;line-height:1}
+.mcard .n{position:absolute;top:12px;right:14px;font-family:var(--display);color:var(--c,var(--lime));font-size:1.4rem;opacity:.85}
+.mcard b{font-family:var(--display);font-weight:400;font-size:1.15rem;line-height:1.15}
+.mcard .sub{color:var(--muted);font-weight:700;font-size:.92rem}
+.mcard .ref{font:900 .72rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--c,var(--lime))}
+.stars{letter-spacing:2px;font-size:1.1rem}
+.stars .off{opacity:.25;filter:grayscale(1)}
+.mcard.done{border-color:var(--c,var(--lime))}
+.mcard.boss{--c:var(--pink);background:linear-gradient(160deg,#3a1d54,#22184a)}
+.mcard.bonus{--c:var(--sun)}
+
+/* MISSION VIEW */
+.mtop{display:flex;gap:14px;align-items:center;padding-top:20px;flex-wrap:wrap}
+.btn{font:900 1rem var(--body);padding:11px 20px;border-radius:14px;border:2px solid var(--line);background:var(--panel);cursor:pointer}
+.btn.go{background:var(--lime);border-color:var(--lime);color:#14172f}
+.btn.pink{background:var(--pink);border-color:var(--pink);color:#fff}
+.btn.ghost{background:transparent}
+.mbar{height:10px;border-radius:999px;background:var(--bg2);border:2px solid var(--line);margin:14px 0;overflow:hidden}
+.mbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--sun));transition:width .35s}
+.intro{background:var(--bg2);border:2px dashed var(--line);border-radius:16px;padding:12px 16px;margin-bottom:14px;color:var(--muted);font-weight:700}
+.intro b{color:var(--ink)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-bottom:14px}
+.rule{background:var(--panel);border:2px solid var(--line);border-left:6px solid var(--c,var(--cyan));border-radius:14px;padding:10px 14px;font-weight:700}
+.rule b{color:var(--c,var(--cyan));font-family:var(--display);font-weight:400}
+.qcard{background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:18px 18px 16px;display:grid;gap:14px;margin-bottom:30px}
+.qmeta{display:flex;justify-content:space-between;font:900 .8rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.prompt{font-size:1.25rem;font-weight:800;line-height:1.55}
+.prompt small{display:block;font-size:.9rem;color:var(--muted);font-weight:700;margin-top:4px}
+.prompt .h{color:var(--muted);font-style:italic;font-weight:700;font-size:1rem}
+.prompt svg{width:76px;height:76px;float:left;margin:0 12px 4px 0;border-radius:14px}
+.gap{display:inline-block;min-width:4.2em;border-bottom:3px dashed var(--sun);text-align:center;color:var(--sun);padding:0 4px}
+.gap.filled{border-bottom-style:solid;color:var(--lime)}
+.red{color:var(--pink);font-weight:900}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.opt{font:800 1.05rem var(--body);text-align:left;padding:13px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);cursor:pointer;transition:transform .1s,border-color .15s,background .15s}
+.opt:hover{border-color:var(--cyan);transform:translateY(-1px)}
+.opt.right{background:rgba(75,224,138,.18);border-color:var(--ok);color:var(--ok)}
+.opt.wrong{background:rgba(255,107,107,.15);border-color:var(--no);color:var(--no)}
+.fb{border-radius:14px;padding:10px 14px;font-weight:800}
+.fb.good{background:rgba(75,224,138,.14);color:var(--ok)}
+.fb.bad{background:rgba(255,107,107,.13);color:#ffb0b0}
+.fb span{display:block;color:var(--ink);font-weight:700;margin-top:3px}
+.shake{animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.pop{animation:pop .3s ease-out}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+.hearts{letter-spacing:2px;font-size:1rem}
+
+/* chat log */
+.log{display:grid;gap:8px;margin-bottom:14px}
+.bubble{max-width:min(560px,88%);padding:10px 14px;border-radius:18px;font-weight:700;background:var(--panel2);justify-self:start;border-bottom-left-radius:4px}
+.bubble.r{justify-self:end;background:#3a2a6e;border-bottom-left-radius:18px;border-bottom-right-radius:4px}
+.bubble .gap{min-width:0;border:0;padding:0}
+.bubble .h{display:none}
+
+/* never slots */
+.tokens{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.tok{padding:2px 2px}
+.slot{min-width:30px;height:34px;border-radius:10px;border:2px dashed var(--line);background:transparent;cursor:pointer;font:900 .95rem var(--body);color:var(--muted);padding:0 6px}
+.slot:hover{border-color:var(--sun);color:var(--sun)}
+.slot.right{border:2px solid var(--ok);background:rgba(75,224,138,.18);color:var(--ok)}
+.slot.wrong{border:2px solid var(--no);background:rgba(255,107,107,.15);color:var(--no);text-decoration:line-through}
+
+/* speed */
+.speed{display:grid;gap:14px;justify-items:center;text-align:center;background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:20px 16px;margin-bottom:30px}
+.timer{width:100%;height:12px;border-radius:999px;background:var(--bg2);overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--pink),var(--sun))}
+.big{font-family:var(--display);font-size:clamp(1.7rem,7vw,2.8rem);line-height:1.1;min-height:1.2em}
+.big.flash-ok{color:var(--ok)}.big.flash-no{color:var(--no)}
+.fsbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,480px)}
+.fsbtns .btn{font-family:var(--display);font-weight:400;font-size:1.5rem;padding:18px 10px}
+.fsbtns .f{background:var(--cyan);border-color:var(--cyan);color:#10142b}
+.fsbtns .s{background:var(--pink);border-color:var(--pink);color:#fff}
+.scoreline{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+
+/* talk */
+.me{background:var(--bg2);border:2px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;gap:8px}
+.me p{margin:0;font-weight:900}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{font:800 .95rem var(--body);padding:7px 13px;border-radius:999px;border:2px solid var(--line);background:var(--panel);cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--cyan);border-color:var(--cyan);color:#10142b}
+.pill.tf[aria-pressed="true"]{background:var(--sun);border-color:var(--sun)}
+.out{background:var(--panel2);border-radius:16px;padding:12px 16px;font-weight:800;display:grid;gap:6px}
+.out p{margin:0}
+.spin{font-family:var(--display);font-size:clamp(1.1rem,4vw,1.6rem);line-height:1.25;text-align:center;padding:18px 12px;border-radius:18px;background:linear-gradient(135deg,#3a2a6e,#1d2f6e);border:2px solid var(--violet);min-height:3.4em;display:grid;place-items:center}
+.ans{color:var(--muted);font-weight:700;text-align:center}
+
+/* result */
+.result{text-align:center;display:grid;gap:12px;justify-items:center;background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:24px 16px;margin-bottom:30px}
+.result .stars{font-size:2.6rem}
+.xpfloat{position:fixed;z-index:50;font-family:var(--display);color:var(--lime);pointer-events:none;animation:up 1s ease-out forwards;text-shadow:0 2px 8px #000}
+@keyframes up{to{transform:translateY(-50px);opacity:0}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:40}
+footer{color:var(--muted);font-size:.85rem;padding-bottom:30px}
+@media (prefers-reduced-motion:reduce){.shake,.pop,.xpfloat{animation:none}.mcard,.opt{transition:none}}
+/* extra: sports */
+.tbl{border-collapse:separate;border-spacing:4px;margin:0 auto 14px;font-weight:900}
+.tbl th,.tbl td{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:6px 14px;text-align:center}
+.tbl th{color:var(--cyan);font-family:var(--display);font-weight:400}
+.tbl td.y{color:var(--ok)}.tbl td.n{color:var(--no)}
+.emo{font-size:3.4rem;line-height:1;display:block;text-align:center;margin-bottom:4px}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:10px;margin-bottom:16px}
+.sp{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:10px 6px;cursor:pointer;display:grid;justify-items:center;gap:4px;font:800 .95rem var(--body)}
+.sp span{font-size:2.2rem;line-height:1}
+.sp:hover{border-color:var(--lime)}
+.op{display:grid;gap:10px}
+.op select{font:800 1rem var(--body);padding:8px 10px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);max-width:100%}
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="hud"><div class="inner">
+  <span class="lvl" id="lvl">LV 1 · ROOKIE</span>
+  <div class="xp" aria-hidden="true"><i id="xpbar"></i></div>
+  <span class="xpn" id="xpn">0 XP</span>
+  <span class="chip" title="Streak">🔥 <span id="streak">0</span></span>
+  <span class="chip" title="Stars">⭐ <span id="starsTot">0</span></span>
+  <button class="icon-btn" id="snd" type="button" aria-label="Sound on/off">🔊</button>
+</div></div>
+
+<header class="hero"><div class="inner">
+  <div class="kick">Unit 3 · Grammar in context 1 &amp; Vocabulary · A1 / A2</div>
+  <h1>Game On! <span>Can &amp; Sports</span></h1>
+  <p class="lead">can / can't · adverbs of manner · sports. Play the missions, win XP and collect stars! 🏅</p>
+</div></header>
+
+<main class="inner">
+  <section id="map" class="map" aria-label="Missions"></section>
+  <section id="view" hidden></section>
+  <footer>Based on Unit 3, pages 42–43. Progress is saved in this browser. <button class="btn ghost" id="resetAll" type="button" style="padding:4px 10px;font-size:.8rem">Reset progress</button></footer>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+function el(t,c,h){const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;}
+const RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function speak(t){try{const s=window.speechSynthesis;if(!s)return;s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.92;s.speak(u);}catch(e){}}
+const G=" <span class='gap'>___</span> ";
+
+/* ---------- STATE ---------- */
+const KEY="canSports.v1";let S={xp:0,stars:{},best:0,mute:false};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"));}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}hud();}
+let streak=0;
+const LV=["ROOKIE","EXPLORER","CHALLENGER","EXPERT","MASTER","LEGEND"];
+function hud(){const l=Math.floor(S.xp/150);$("lvl").textContent="LV "+(l+1)+" · "+LV[Math.min(l,LV.length-1)];$("xpbar").style.width=((S.xp%150)/150*100)+"%";$("xpn").textContent=S.xp+" XP";$("streak").textContent=streak;$("starsTot").textContent=Object.values(S.stars).reduce((a,b)=>a+b,0);$("snd").textContent=S.mute?"🔇":"🔊";}
+function addXP(n,anchor){S.xp+=n;save();if(anchor&&!RM){const r=anchor.getBoundingClientRect();const f=el("div","xpfloat","+"+n+" XP");f.style.left=(r.left+r.width/2-30)+"px";f.style.top=(r.top-10)+"px";document.body.appendChild(f);setTimeout(()=>f.remove(),1000);}}
+$("snd").onclick=()=>{S.mute=!S.mute;save();};
+$("resetAll").onclick=()=>{if(confirm("Reset all your XP and stars?")){S={xp:0,stars:{},best:0,mute:S.mute};streak=0;save();showMap();}};
+
+/* ---------- SOUND + CONFETTI ---------- */
+let AC=null;
+function beep(ok){if(S.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const notes=ok?[660,880]:[220,170];notes.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ok?"triangle":"sawtooth";o.frequency.value=f;g.gain.setValueAtTime(.0001,AC.currentTime+i*.09);g.gain.exponentialRampToValueAtTime(.12,AC.currentTime+i*.09+.02);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+i*.09+.16);o.connect(g).connect(AC.destination);o.start(AC.currentTime+i*.09);o.stop(AC.currentTime+i*.09+.18);});}catch(e){}}
+function confetti(){if(RM)return;const c=$("fx"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;const cols=["#ff9f1c","#ff4fa3","#3be3ff","#ffcf3a","#9b7bff"];const P=Array.from({length:140},()=>({x:innerWidth/2,y:innerHeight/3,vx:(Math.random()-.5)*14,vy:Math.random()*-12-3,s:Math.random()*7+4,c:cols[Math.floor(Math.random()*5)],r:Math.random()*6}));let t=0;(function f(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.r+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore();});if(++t<120)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height);})();}
+const PRAISE=["Awesome!","Great job!","Nailed it!","Boom! 💥","Correct!","You rock!","Perfect!"];
+
+/* ---------- ENGINE ---------- */
+let keyHandler=null;
+document.addEventListener("keydown",e=>{if(keyHandler)keyHandler(e);});
+function fillGaps(card,a){const g=card.querySelectorAll(".prompt .gap");const p=a.split(" … ");g.forEach((x,k)=>{x.textContent=p[k]!==undefined?p[k]:"";x.classList.add("filled");});}
+function openMission(M){keyHandler=null;$("map").hidden=true;const v=$("view");v.hidden=false;
+  v.innerHTML=`<div class="mtop"><button class="btn ghost" id="back" type="button">← Map</button><div><div class="kick">${M.boss?"Final battle":M.bonus?"Bonus mission":"Mission "+M.n} · ${M.ref}</div><h2>${M.icon} ${M.title}</h2></div></div><div class="mbar"><i id="mprog"></i></div>${M.intro?`<div class="intro">${M.intro}</div>`:""}${M.rules?`<div class="rules">${M.rules}</div>`:""}<div id="log" class="log"></div><div id="stage"></div>`;
+  $("back").onclick=showMap;window.scrollTo({top:0});return $("stage");}
+function runSteps(M,steps,opt){opt=opt||{};const stage=openMission(M);const log=$("log");let i=0,good=0,lives=opt.lives||0;
+  function next(){$("mprog").style.width=(i/steps.length*100)+"%";if(i>=steps.length)return endMission(M,good/steps.length);
+    const s=steps[i];stage.innerHTML="";const card=el("div","qcard pop");stage.appendChild(card);
+    card.innerHTML=`<div class="qmeta"><span>${i+1} / ${steps.length}</span>${opt.lives?`<span class="hearts" aria-label="${lives} lives">${"❤️".repeat(lives)}${"🖤".repeat(opt.lives-lives)}</span>`:`<span>🔥 ${streak}</span>`}</div>`;
+    if(s.custom){s.custom(card,res);return;}
+    card.insertAdjacentHTML("beforeend",`<div class="prompt">${s.q}</div>`);
+    const box=el("div","opts");card.appendChild(box);
+    (s.keep?s.o:shuffle(s.o)).forEach(o=>{const b=el("button","opt",o);b.type="button";b.dataset.v=o;b.onclick=()=>{if(card.dataset.done)return;card.dataset.done=1;const ok=o===s.a;b.classList.add(ok?"right":"wrong");if(!ok){const r=[...box.children].find(x=>x.dataset.v===s.a);if(r)r.classList.add("right");}fillGaps(card,s.a);res(ok,b);};box.appendChild(b);});
+    function res(ok,anchor){if(ok){good++;streak++;addXP(10+(streak>=3?5:0),anchor);beep(true);}else{streak=0;beep(false);card.classList.remove("pop");void card.offsetWidth;card.classList.add("shake");if(opt.lives)lives--;}hud();
+      const meta=card.querySelector(".hearts");if(meta)meta.textContent="❤️".repeat(lives)+"🖤".repeat(opt.lives-lives);
+      card.appendChild(el("div","fb "+(ok?"good":"bad"),(ok?PRAISE[Math.floor(Math.random()*PRAISE.length)]+(streak>=3?" 🔥 Streak x"+streak+"!":""):"Not quite. "+(s.a&&!s.custom?"Answer: <b>"+s.a+"</b>":""))+(s.why?"<span>"+s.why+"</span>":"")));
+      if(opt.log){const p=card.querySelector(".prompt").cloneNode(true);log.appendChild(el("div","bubble "+(s.side||""),p.innerHTML));}
+      if(s.say)speak(s.say);
+      if(opt.lives&&lives<=0){const go=el("button","btn pink","💀 Game over · Try again");go.type="button";go.onclick=()=>runSteps(M,opt.rebuild?opt.rebuild():steps,opt);card.appendChild(go);go.focus({preventScroll:true});return;}
+      const nb=el("button","btn go",i+1<steps.length?"Next →":"Finish 🏁");nb.type="button";nb.onclick=()=>{i++;next();};card.appendChild(nb);nb.focus({preventScroll:true});}}
+  next();}
+function endMission(M,ratio,extra){keyHandler=null;const st=ratio>=.9?3:ratio>=.6?2:1;S.stars[M.id]=Math.max(S.stars[M.id]||0,st);save();if(st>=2)confetti();
+  const p=$("mprog");if(p)p.style.width="100%";const stage=$("stage");const idx=MISSIONS.indexOf(M),nx=MISSIONS[idx+1];
+  stage.innerHTML="";const r=el("div","result pop",`<div class="kick">Mission complete</div><div class="stars">${starHtml(st)}</div><h2>${st===3?"Perfect!":st===2?"Great work!":"Good try!"}</h2>${extra||""}<p style="margin:0;color:var(--muted);font-weight:700">${Math.round(ratio*100)}% · Total: ${S.xp} XP</p>`);
+  const row=el("div","row");row.style.justifyContent="center";const a=el("button","btn","↻ Play again");a.type="button";a.onclick=()=>play(M);const b=el("button","btn ghost","🗺️ Map");b.type="button";b.onclick=showMap;row.append(a,b);
+  if(nx){const c=el("button","btn go","Next: "+nx.title+" →");c.type="button";c.onclick=()=>play(nx);row.append(c);}r.appendChild(row);stage.appendChild(r);}
+const starHtml=n=>[0,1,2].map(k=>k<n?"⭐":"<span class='off'>⭐</span>").join("");
+document.addEventListener("click",e=>{const b=e.target.closest("[data-say]");if(b){e.stopPropagation();speak(b.dataset.say);}},true);
+const pick3=(a,pool)=>shuffle([a,...shuffle(pool.filter(x=>x!==a)).slice(0,2)]);
+
+/* ---------- 1 · CAN LAB ---------- */
+const MEAN=[["Now you can watch sport in a new way.","possibility"],["Can the robot play table tennis? Yes, it can.","ability"],["Your parents say you can't go.","permission"],["I can swim 1 km.","ability"],["Can I open the window, please?","permission"],["You can buy the tickets online.","possibility"],["You can't use your phone in class.","permission"],["My little brother can't ride a bike.","ability"],["It's sunny, so we can play outside.","possibility"]];
+const MO=["ability","possibility","permission"];
+function canSteps(){return [
+  ...shuffle(MEAN).slice(0,6).map(m=>({q:"“"+m[0]+"”<small>What does <b>can / can't</b> express here?</small>",o:MO,keep:true,a:m[1]})),
+  {q:"I can swim. He"+G+"swim, too.<small>Does <i>can</i> change with he / she / it?</small>",o:["can","cans","can to"],a:"can",why:"Same form for all: I can, you can, he can, they can…"},
+  {q:G+"you play the guitar?",o:["Can","Do","Does"],a:"Can",why:"No do / does with can: <b>Can you…?</b>"},
+  {q:"She can"+G+"very well.",o:["sing","sings","to sing"],a:"sing",why:"can + verb (no -s, no to)."},
+  {q:G+"the robot play table tennis? Yes, it"+G+".",o:["Can … can","Does … does","Can … does"],a:"Can … can"},
+  {q:"Can penguins fly? No, they"+G+".",o:["can't","don't","aren't"],a:"can't"}];}
+
+/* ---------- 2 · WHO CAN? ---------- */
+const TBL=`<table class="tbl" aria-label="Who can skate, ski and swim"><tr><th></th><th>⛸️ Skate</th><th>⛷️ Ski</th><th>🏊 Swim</th></tr><tr><th>Safi</th><td class="y">✓</td><td class="n">✗</td><td class="y">✓</td></tr><tr><th>Tom</th><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr><tr><th>Leah</th><td class="n">✗</td><td class="n">✗</td><td class="y">✓</td></tr><tr><th>Jake</th><td class="n">✗</td><td class="y">✓</td><td class="y">✓</td></tr></table>`;
+function whoSteps(){return [
+  {q:TBL+"Safi and Tom"+G+"skate.",o:["can","can't"],keep:true,a:"can"},
+  {q:TBL+"Tom and Jake"+G+"ski.",o:["can","can't"],keep:true,a:"can"},
+  {q:TBL+G+"Leah skate? No, she"+G+".",o:["Can … can't","Can … can","Does … doesn't"],a:"Can … can't"},
+  {q:TBL+"Jake"+G+"skate, but he"+G+"ski.",o:["can't … can","can … can't","can't … can't"],a:"can't … can"},
+  {q:TBL+"Safi"+G+"ski.",o:["can","can't"],keep:true,a:"can't"},
+  {q:TBL+"Who"+G+"swim?",o:["can","cans","does"],a:"can"},
+  {q:TBL+"All of them"+G+"swim.",o:["can","can't"],keep:true,a:"can"},
+  {q:TBL+"Who can do all three sports?",o:["Tom","Safi","Jake"],a:"Tom"}];}
+
+/* ---------- 3 · ACTION! ---------- */
+const VB=["climb","dance","dive","hit","kick","ride"];
+function actSteps(){return [
+  ...[["🏓","The robot can"," a table tennis ball.","hit"],["🏔️","The weather is very bad. They can't"," the mountain today.","climb"],["⚽","Can you"," the ball with your left foot and your right foot?","kick"],["🌊","People can't"," into the sea from these rocks. It's dangerous!","dive"],["🎵","I love this song, but I can't"," now. My leg hurts.","dance"],["🚲","Can we"," our bikes to school today? Yes, you can. Wear your helmet!","ride"]].map(v=>({q:"<span class='emo'>"+v[0]+"</span>"+v[1]+G+v[2],o:pick3(v[3],VB),a:v[3]})),
+  {q:"🔊 Listen: <button class='btn' type='button' data-say='can'>can</button> <button class='btn' type='button' data-say=\"can't\">can't</button><small>Which word has a <b>long</b> vowel sound?</small>",o:["can","can't"],keep:true,a:"can't",why:"can't = /kɑːnt/ (long). In sentences, can is short: I c'n swim."}];}
+
+/* ---------- 4 · FREESTYLE STAR (own text) ---------- */
+function freeSteps(){return [
+  {q:"⚽ Zoe is a freestyle football star. She"+G+"do amazing tricks with the ball.",o:["can","can't"],keep:true,a:"can"},
+  {q:"🙌 In freestyle football, players"+G+"use their hands.",o:["can","can't"],keep:true,a:"can't",why:"One rule: no hands!"},
+  {q:"🦶 But they"+G+"use their feet, knees, shoulders and head.",o:["can","can't"],keep:true,a:"can"},
+  {q:"📱 Zoe has a lot of fans. They"+G+"watch her videos online.",o:["can","can't"],keep:true,a:"can"},
+  {q:"⏰ She"+G+"spend all day on her phone. She needs to practise!",o:["can","can't"],keep:true,a:"can't"},
+  {q:"⭐ She is amazing! She"+G+"keep the ball in the air for a very long time.",o:["can","can't"],keep:true,a:"can"},
+  {q:"<b>💬 Fan page</b><br>@footielover: Hi everyone!"+G+"I ask a question? Does Zoe want to stop doing freestyle?",o:["Can","Do","Am"],a:"Can",why:"Can I…? = asking for permission."},
+  {q:"<b>💬 Fan page</b><br>@ZoeFan: That"+G+"be true! She loves it!",o:["can't","can","doesn't"],a:"can't",why:"can't be true = it's impossible."},
+  {q:"<b>💬 Fan page</b><br>@no1fan: I'm her number 1 fan. I"+G+"stop watching her videos!",o:["can't","can","don't can"],a:"can't"},
+  {q:"<b>💬 Fan page</b><br>@ellie: "+G+"you teach me a trick, Zoe? 🙏",o:["Can","Do","Are"],a:"Can"}];}
+
+/* ---------- 5 · ADVERB LAB ---------- */
+const ADV=[["careful","carefully",["carefully","carefuly","careful"]],["easy","easily",["easily","easyly","easly"]],["good","well",["well","goodly","good"]],["fast","fast",["fast","fastly","fastely"]],["bad","badly",["badly","badely","bad"]],["hard","hard",["hard","hardly","hardely"]],["quick","quickly",["quickly","quickely","quick"]],["slow","slowly",["slowly","slowely","slow"]],["beautiful","beautifully",["beautifully","beautifuly","beautiful"]],["calm","calmly",["calmly","calmely","calm"]],["patient","patiently",["patiently","patientely","patient"]],["late","late",["late","lately","latly"]]];
+function advSteps(){return [
+  {q:"Listen to the coach <b>carefully</b>.<small>Adverbs of manner describe…</small>",o:["HOW we do something","HOW OFTEN we do something"],keep:true,a:"HOW we do something"},
+  {q:"Which sentence is correct?",o:["She runs quickly.","She is quickly.","She quickly is."],a:"She runs quickly.",why:"Adverbs go with verbs (runs), not with <i>be</i>."},
+  {q:"Regular adverbs end in…",o:["-ly","-er","-ing"],a:"-ly",why:"slow → slow<b>ly</b>, easy → eas<b>ily</b>"},
+  ...shuffle(ADV).slice(0,8).map(a=>({q:"<b>"+a[0]+"</b> → ?<small>Make the adverb.</small>",o:a[2],a:a[1],why:a[0]==="hard"?"Careful! <i>hardly</i> means “almost not”.":a[0]===a[1]?"Irregular: same word!":a[0]==="good"?"Irregular: good → well":""})),
+  ...shuffle([["well","irregular"],["fast","irregular"],["early","irregular"],["slowly","regular (-ly)"],["easily","regular (-ly)"]]).slice(0,3).map(w=>({q:"<b>"+w[0]+"</b><small>Regular or irregular adverb?</small>",o:["regular (-ly)","irregular"],keep:true,a:w[1]}))];}
+
+/* ---------- 6 · SPORTSBLOG (own text) ---------- */
+const BLOG=["badly","easily","fast","slowly","well"];
+function blogSteps(){return [
+  ["🏐 Both volleyball teams have players who can hit the ball very hard and","fast","– around 100 km/h!"],
+  ["🏀 Our basketball team is playing","badly","at the moment. They lost their last three games."],
+  ["🥋 In judo, Karla is very strong. She usually wins","easily","."],
+  ["🧗 The climbing wall looks difficult, but Sam climbs it really","well","."],
+  ["🏃 In a marathon, runners usually start quite","slowly",", so they aren't too tired at the end."]
+ ].map(b=>({q:"<b>📰 Sportsblog</b><br>"+b[0]+G+b[2],o:BLOG,a:b[1]}));}
+
+/* ---------- 7 · SPORTS WORDS ---------- */
+const SP=[["🏸","badminton"],["⚾","baseball"],["🏀","basketball"],["🧗","climbing"],["🚴","cycling"],["🤿","diving"],["⚽","football"],["⛳","golf"],["🤸","gymnastics"],["🏑","hockey"],["🏇","horse-riding"],["⛸️","ice skating"],["🛼","in-line skating"],["🥋","judo"],["🏉","rugby"],["🏃","running"],["⛵","sailing"],["🛹","skateboarding"],["⛷️","skiing"],["🏄","surfing"],["🏊","swimming"],["🏓","table tennis"],["🎾","tennis"],["🏐","volleyball"]];
+const SPW=SP.map(s=>s[1]);
+const SPGRID=`<div class="sgrid" style="grid-column:1/-1">${SP.map(s=>`<button class="sp" type="button" data-say="${s[1]}"><span>${s[0]}</span>${s[1]}</button>`).join("")}</div>`;
+function wordSteps(){return shuffle(SP).slice(0,12).map(s=>({q:"<span class='emo'>"+s[0]+"</span><small style='text-align:center'>What sport is it?</small>",o:pick3(s[1],SPW),a:s[1],say:s[1]}));}
+
+/* ---------- 8 · INDOOR OR OUTDOOR? ---------- */
+const IO=[["🏸","badminton","indoor"],["🤸","gymnastics","indoor"],["🥋","judo","indoor"],["🏓","table tennis","indoor"],["⚾","baseball","outdoor"],["⛳","golf","outdoor"],["🏇","horse-riding","outdoor"],["⛵","sailing","outdoor"],["⛷️","skiing","outdoor"],["🏄","surfing","outdoor"],["🏉","rugby","outdoor"],["🏀","basketball","both"],["🏊","swimming","both"],["🎾","tennis","both"],["🧗","climbing","both"],["🏐","volleyball","both"]];
+const IOO=["indoor","outdoor","both"];
+function ioSteps(){return [
+  ...shuffle(IO).slice(0,9).map(s=>({q:"<span class='emo'>"+s[0]+"</span><b>"+s[1]+"</b><small>Where do people <u>usually</u> do this sport?</small>",o:IOO,keep:true,a:s[2]})),
+  {q:"Which sport do we do <b>in a team</b>? 👥",o:["football","golf","judo"],a:"football"},
+  {q:"Which sport do we do <b>individually</b>? 🙋",o:["gymnastics","rugby","volleyball"],a:"gymnastics"},
+  {q:"Which sport do we do <b>with a ball</b>? 🎾",o:["tennis","judo","climbing"],a:"tennis"},
+  {q:"Which sport do we do <b>in water</b>? 💧",o:["surfing","cycling","skiing"],a:"surfing"},
+  {q:"Which sport needs <b>wheels</b>? 🛞",o:["skateboarding","sailing","running"],a:"skateboarding"}];}
+
+/* ---------- 9 · TALK PARTNERS ---------- */
+const TQ=[["cook","well"],["dance","beautifully"],["dive","well"],["do the ironing","carefully"],["ride a bike","fast"],["sing","well"],["speak French","well"],["wait for a friend","patiently"],["swim","fast"],["draw","beautifully"],["run","fast"],["speak English","slowly"],["play football","well"],["stay","calm"]];
+function talkMission(M){const stage=openMission(M);
+  stage.innerHTML=`<div class="qcard pop"><h3>Step 1 · Can you…? 🎡</h3><p style="margin:0;font-weight:700;color:var(--muted)">Spin a question and ask your partner. Answer: <b style="color:var(--ink)">Yes, I can. / No, I can't.</b></p><div class="spin" id="spinQ" aria-live="polite">🎡 Press SPIN!</div><div class="row" style="justify-content:center"><button class="btn pink" id="spinBtn" type="button">🎡 SPIN</button><button class="btn" id="spinSay" type="button">🔊 Listen</button></div></div>
+  <div class="qcard"><h3>Step 2 · My sports opinion 💬</h3><div class="op"><div class="row"><select id="o1" aria-label="Opinion"><option>I love</option><option>I don't like</option><option>I'd like to try</option><option>I wouldn't like to try</option></select><select id="o2" aria-label="Sport">${SPW.map(s=>`<option>${s}</option>`).join("")}</select></div><div class="row"><span style="font-weight:900">because</span><select id="o3" aria-label="Reason"><option>it's fun.</option><option>it's exciting.</option><option>it's dangerous.</option><option>it's boring.</option><option>it's difficult.</option><option>I can do it with my friends.</option><option>I can't swim.</option><option>I'm good at it.</option></select></div><div class="out" id="opOut" aria-live="polite"></div><p style="margin:0;color:var(--muted);font-weight:700">Find someone in the class with the same opinion! 🙋</p></div></div>
+  <div class="row" style="justify-content:center;margin-bottom:30px"><button class="btn go" id="talkDone" type="button">✅ We did it! Finish mission</button></div>`;
+  let cur="",spinning=false;$("spinBtn").onclick=()=>{if(spinning)return;spinning=true;let n=0;const pool=shuffle(TQ);const total=RM?1:16;const tick=()=>{const t=pool[n%pool.length];cur="Can you "+t[0]+" "+t[1]+"?";$("spinQ").textContent=cur;if(++n<total)setTimeout(tick,40+n*12);else{spinning=false;beep(true);speak(cur);}};tick();};
+  $("spinSay").onclick=()=>cur&&speak(cur);
+  const op=()=>{$("opOut").textContent=$("o1").value+" "+$("o2").value+" because "+$("o3").value;};["o1","o2","o3"].forEach(i=>$(i).addEventListener("change",op));op();
+  $("talkDone").onclick=()=>{addXP(30,$("talkDone"));endMission(M,1,"<p class='ans' style='margin:0'>+30 XP for speaking practice</p>");};}
+
+/* ---------- BOSS ---------- */
+function bossSteps(){return shuffle([...canSteps(),...whoSteps().slice(0,3),...actSteps().slice(0,6),...freeSteps(),...advSteps(),...blogSteps(),...wordSteps().slice(0,4),...ioSteps().slice(-5)]).slice(0,12);}
+
+/* ---------- MISSIONS ---------- */
+const MISSIONS=[
+ {id:"can",n:1,icon:"🧪",title:"Can Lab",ref:"Activity 1",sub:"ability · possibility · permission",c:"var(--lime)",rules:`<div class="rule"><b>ability</b><br><i>I can swim.</i></div><div class="rule" style="--c:var(--pink)"><b>possibility</b><br><i>You can watch it online.</i></div><div class="rule" style="--c:var(--sun)"><b>permission</b><br><i>Can I go out? No, you can't.</i></div>`,run:M=>runSteps(M,canSteps())},
+ {id:"who",n:2,icon:"⛸️",title:"Who Can?",ref:"Activity 2",sub:"Read the table",c:"var(--cyan)",intro:"Look at the table: ✓ = can, ✗ = can't. <span style='font-style:italic'>Mira la tabla.</span>",run:M=>runSteps(M,whoSteps())},
+ {id:"act",n:3,icon:"🎬",title:"Action Verbs",ref:"3a–3b",sub:"climb · dance · dive · hit · kick · ride",c:"var(--sun)",intro:"Complete with <b>can / can't</b> + the correct verb.",run:M=>runSteps(M,actSteps())},
+ {id:"free",n:4,icon:"⚽",title:"Freestyle Star",ref:"4–5",sub:"A football freestyler + fan page",c:"var(--pink)",intro:"Read about Zoe, a freestyle football star, and choose <b>can</b> or <b>can't</b>. <span style='font-style:italic'>(Read the real story about Lisa Zimouche in your book!)</span>",run:M=>runSteps(M,freeSteps())},
+ {id:"adv",n:5,icon:"🏃",title:"Adverb Lab",ref:"Activity 6",sub:"carefully, fast, well…",c:"var(--cyan)",rules:`<div class="rule"><b>HOW?</b><br>Adverbs describe how we do something: <i>She runs fast.</i></div><div class="rule" style="--c:var(--pink)"><b>regular</b><br>adjective + <b>-ly</b>: slow → slowly, easy → easily</div><div class="rule" style="--c:var(--sun)"><b>irregular</b><br>good → <b>well</b>, fast, hard, late, early</div>`,run:M=>runSteps(M,advSteps())},
+ {id:"blog",n:6,icon:"📰",title:"Sportsblog",ref:"Activity 7",sub:"badly · easily · fast · slowly · well",c:"var(--violet)",intro:"<b>Five sports to look out for this week!</b> Complete the blog with an adverb.",run:M=>runSteps(M,blogSteps())},
+ {id:"words",n:7,icon:"🏅",title:"Sports Words",ref:"Vocabulary 1",sub:"24 sports",c:"var(--lime)",intro:"Tap a sport to listen 🔊. Then answer the questions below.",rules:SPGRID,run:M=>runSteps(M,wordSteps())},
+ {id:"io",n:8,icon:"🏟️",title:"Indoor or Outdoor?",ref:"Vocabulary 1–2a",sub:"Venn diagram + team, ball, water…",c:"var(--sun)",intro:"Think about where people <b>usually</b> do each sport: <b>indoor</b>, <b>outdoor</b> or <b>both</b>.",run:M=>runSteps(M,ioSteps())},
+ {id:"talk",n:9,icon:"🎤",title:"Talk Partners",ref:"8 · Vocabulary 3–4",sub:"Can you…? + my opinion",c:"var(--violet)",run:M=>talkMission(M)},
+ {id:"boss",n:10,icon:"👾",title:"Boss Battle",ref:"Everything",sub:"12 questions · only 3 lives!",boss:true,intro:"Mixed questions from all the missions. You have <b>3 lives</b> ❤️❤️❤️. Good luck!",run:M=>runSteps(M,bossSteps(),{lives:3,rebuild:bossSteps})}];
+function play(M){M.run(M);}
+function showMap(){keyHandler=null;$("view").hidden=true;$("view").innerHTML="";const m=$("map");m.hidden=false;m.innerHTML="";
+  MISSIONS.forEach(M=>{const st=S.stars[M.id]||0;const b=el("button","mcard"+(st?" done":"")+(M.boss?" boss":""));b.type="button";if(M.c)b.style.setProperty("--c",M.c);
+    b.innerHTML=`<span class="n">${M.n}</span><span class="ic">${M.icon}</span><span class="ref">${M.ref}</span><b>${M.title}</b><span class="sub">${M.sub}</span><span class="stars" aria-label="${st} of 3 stars">${starHtml(st)}</span>`;b.onclick=()=>play(M);m.appendChild(b);});
+  hud();}
+showMap();
+</script>
+</body>
+</html>
